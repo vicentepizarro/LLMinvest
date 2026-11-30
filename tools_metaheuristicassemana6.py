@@ -27,22 +27,49 @@ logger = logging.getLogger("BioTools-Dynamic")
 # ------------------------------------------------------------------------------
 # FUNCIONES AUXILIARES DE CARGA DINÁMICA
 # ------------------------------------------------------------------------------
-def _cargar_datos_dinamicos(dataset_path: Optional[str]) -> Tuple[pd.DataFrame, pd.Series, List[str]]:
-    """Carga dinámicamente X, y y los nombres reales de los genes de cualquier CSV."""
-    ruta_final = dataset_path if dataset_path and os.path.exists(dataset_path) else "data_processed/M_expr.csv"
-    if not os.path.exists(ruta_final):
-        raise FileNotFoundError(f"No se encontró el dataset en: {ruta_final}. Ejecuta primero el preprocesamiento.")
+def _cargar_datos_dinamicos(
+    dataset_path: Optional[str],
+) -> Tuple[pd.DataFrame, pd.Series, List[str]]:
+    """Carga dinámicamente X, y y los nombres de genes limpiando rutas y delimitadores."""
+    # 1. Limpieza de comillas accidentales que pasa el LLM
+    if dataset_path:
+        dataset_path = dataset_path.strip("\"' ")
 
-    df = pd.read_csv(ruta_final)
-    posibles_target = [c for c in df.columns if c.lower() in ["class", "type", "diagnosis", "target"]]
+    # 2. Resolución de ruta (absoluta o fallback relativo)
+    if dataset_path and os.path.exists(dataset_path):
+        ruta_final = os.path.abspath(dataset_path)
+    elif os.path.exists("data_processed/M_expr.csv"):
+        ruta_final = os.path.abspath("data_processed/M_expr.csv")
+    else:
+        raise FileNotFoundError(
+            f"No se encontró el dataset en '{dataset_path}' ni en "
+            "'data_processed/M_expr.csv'. Ejecuta primero "
+            "'preprocesamiento_datasemana5.py'."
+        )
+
+    logger.info(f"Cargando dataset desde: {ruta_final}")
+
+    # 3. Lectura con detección automática de separador (, o \t o ;)
+    df = pd.read_csv(ruta_final, sep=None, engine="python")
+
+    # 4. Detección flexible de la columna de diagnóstico
+    posibles_target = [
+        c
+        for c in df.columns
+        if str(c).lower().strip() in ["class", "type", "diagnosis", "target"]
+    ]
+
     if not posibles_target:
-        raise ValueError(f"No se encontró la columna objetivo en {ruta_final}")
-    
+        raise ValueError(
+            f"No se encontró columna diagnóstica ('class', 'type', 'diagnosis') en "
+            f"{ruta_final}. Columnas presentes: {list(df.columns[:5])}..."
+        )
+
     col_target = posibles_target[0]
     y = df[col_target]
     X = df.drop(columns=[col_target]).select_dtypes(include=[np.number])
     genes_reales = list(X.columns)
-    
+
     return X, y, genes_reales
 
 # ------------------------------------------------------------------------------
