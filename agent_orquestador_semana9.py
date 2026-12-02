@@ -44,7 +44,7 @@ try:
     from tools_metaheuristicassemana6 import BIO_TOOLS
     logger.info(f"Se cargaron {len(BIO_TOOLS)} herramientas bioinformáticas dinámicas.")
 except ImportError:
-    logger.warning("No se encontró 'tools_bio.py'. Verifica que esté en el mismo directorio.")
+    logger.warning("No se encontró 'tools_metaheuristicassemana6.py'. Verifica que esté en el mismo directorio.")
     BIO_TOOLS = []
 
 
@@ -107,7 +107,7 @@ INSTRUCCIONES CLAVE:
     if reflections:
         memoria_verbal = "\n- ".join(reflections[-3:])
         inyeccion_reflexion = (
-            f"⚠️ RETROALIMENTACIÓN DE INTENTOS PREVIOS (Intento {k + 1}/3):\n- {memoria_verbal}\n"
+            f" RETROALIMENTACIÓN DE INTENTOS PREVIOS (Intento {k + 1}/3):\n- {memoria_verbal}\n"
             f"Reajusta los parámetros de la herramienta para superar el objetivo de AUC."
         )
         contexto.append(HumanMessage(content=inyeccion_reflexion))
@@ -210,7 +210,7 @@ debe reajustarse (por ejemplo: aumentar número de generaciones, aumentar tamañ
 
     llm = obtener_llm()
     reflexion_texto = llm.invoke(prompt).content.strip()
-    logger.info(f"💡 [Reflexión generada]: {reflexion_texto}")
+    logger.info(f" [Reflexión generada]: {reflexion_texto}")
 
     return {
         "reflections": state.get("reflections", []) + [reflexion_texto]
@@ -337,16 +337,16 @@ def main():
 
     while True:
         try:
-            entrada = input("\n💬 [Usuario]: ").strip()
+            entrada = input("\n [Usuario]: ").strip()
             if not entrada:
                 continue
             if entrada.lower() in ["salir", "exit", "quit"]:
                 print("Sesión finalizada. ¡Hasta luego!")
                 break
 
-            print("\n⏳ Procesando consulta con ciclo de reflexión (k <= 3)...")
+            print("\n Procesando consulta con ciclo de reflexión (k <= 3)...")
             respuesta = orquestador.consultar(entrada)
-            print(f"\n🤖 [AgenticAI-FS]:\n{respuesta}\n")
+            print(f"\n [AgenticAI-FS]:\n{respuesta}\n")
 
         except KeyboardInterrupt:
             print("\nInterrupción detectada. Cerrando sesión.")

@@ -17,6 +17,7 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.prebuilt import create_react_agent
+from langchain.agents import create_agent
 
 # ------------------------------------------------------------------------------
 # 1. CARGA DE CONFIGURACIÓN Y RUTAS
@@ -87,12 +88,12 @@ checkpointer_memoria = MemorySaver()
 def construir_agente():
     """Crea el grafo del agente ReAct combinando el LLM, las herramientas y la memoria."""
     llm = obtener_llm()
-    
-    agente_grafo = create_react_agent(
+
+    agente_grafo = create_agent(
         model=llm,
         tools=BIO_TOOLS,
-        prompt=SYSTEM_PROMPT,
-        checkpointer=checkpointer_memoria
+        system_prompt=SYSTEM_PROMPT,
+        checkpointer=checkpointer_memoria,
     )
     return agente_grafo
 

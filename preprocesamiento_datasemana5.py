@@ -209,7 +209,7 @@ def preprocesar_y_limpiar_dataset(
 
 
 if __name__ == "__main__":
-    DATASET_PATH = "/home/vicente/Escritorio/datasets/Prostate_GSE6919_U95Av2.csv"
+    DATASET_PATH = "/home/linuxvixo/Escritorio/datasets/Prostate_GSE6919_U95B.csv"
     if len(sys.argv) > 1:
         DATASET_PATH = sys.argv[1]
 
