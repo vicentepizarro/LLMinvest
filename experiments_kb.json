@@ -1,0 +1,98 @@
+[
+  {
+    "id_experimento": "EXP-001",
+    "dataset": "data_processed/M_expr.csv",
+    "metaheuristica": "simLS + GA",
+    "umbral_correlacion": 0.6,
+    "roc_auc": 0.8249,
+    "std": 0.0341,
+    "n_genes": 25,
+    "tiempo_ejecucion_seg": 14.2,
+    "comentario": "Buena estabilidad inicial, pero tiende a estancarse en óptimos locales si la población es menor a 30."
+  },
+  {
+    "id_experimento": "EXP-002",
+    "dataset": "data_processed/M_expr.csv",
+    "metaheuristica": "simLS + SA",
+    "umbral_correlacion": 0.6,
+    "roc_auc": 0.812,
+    "std": 0.0415,
+    "n_genes": 18,
+    "tiempo_ejecucion_seg": 8.5,
+    "comentario": "Ejecución rápida con bajo consumo computacional. Obtiene un panel más compacto que GA pero con ligeramente menor ROC-AUC."
+  },
+  {
+    "id_experimento": "EXP-003",
+    "dataset": "data_processed/M_expr.csv",
+    "metaheuristica": "simLS + VNS",
+    "umbral_correlacion": 0.6,
+    "roc_auc": 0.8381,
+    "std": 0.0521,
+    "n_genes": 25,
+    "tiempo_ejecucion_seg": 18.7,
+    "comentario": "Excelente exploración del espacio monobjetivo mediante cambio sistemático de vecindarios. Supera a GA y SA en AUC."
+  },
+  {
+    "id_experimento": "EXP-004",
+    "dataset": "data_processed/M_expr.csv",
+    "metaheuristica": "zNSGA2-LS (Zoom)",
+    "umbral_correlacion": 0.6,
+    "roc_auc": 0.8691,
+    "std": 0.021,
+    "n_genes": 9,
+    "tiempo_ejecucion_seg": 32.4,
+    "comentario": "Máxima compresión (9 genes) con el mayor ROC-AUC en el frente multiobjetivo gracias a la poda por el Operador Zoom."
+  },
+  {
+    "id_experimento": "EXP-005",
+    "dataset": "data_processed/Prostate_GSE11682.csv",
+    "metaheuristica": "run_statistical_filter",
+    "umbral_correlacion": 0.0,
+    "roc_auc": 0.795,
+    "std": 0.015,
+    "n_genes": 100,
+    "tiempo_ejecucion_seg": 5.1,
+    "comentario": "Filtrado inicial eficiente combinando Mann-Whitney U (p < 0.01) e impureza Gini de Random Forest."
+  },
+  {
+    "id_experimento": "EXP-006",
+    "dataset": "data_processed/Prostate_GSE11682.csv",
+    "metaheuristica": "zNSGA2-LS (Zoom)",
+    "umbral_correlacion": 0.6,
+    "roc_auc": 0.941,
+    "std": 0.018,
+    "n_genes": 12,
+    "tiempo_ejecucion_seg": 41.0,
+    "comentario": "Excelente parsimonia clínica en cáncer de próstata. Identifica 12 biomarcadores clave con AUC superior a 0.94."
+  },
+  {
+    "dataset": "data_processed/M_expr.csv",
+    "metaheuristica": "Metaheurística Bio",
+    "umbral_correlacion": 0.6,
+    "roc_auc": 0.0,
+    "std": 0.02,
+    "n_genes": 0,
+    "comentario": "Registrado autónomamente en intento k=1.",
+    "id_experimento": "EXP-007"
+  },
+  {
+    "dataset": "data_processed/M_expr.csv",
+    "metaheuristica": "zNSGA2-LS con Operador Zoom",
+    "umbral_correlacion": 0.6,
+    "roc_auc": 0.7871,
+    "std": 0.02,
+    "n_genes": 9,
+    "comentario": "Registrado autónomamente en intento k=2.",
+    "id_experimento": "EXP-008"
+  },
+  {
+    "dataset": "data_processed/M_expr.csv",
+    "metaheuristica": "simLS + GA",
+    "umbral_correlacion": 0.4,
+    "roc_auc": 0.7349,
+    "std": 0.1316,
+    "n_genes": 15,
+    "comentario": "Registrado autónomamente en intento k=3.",
+    "id_experimento": "EXP-009"
+  }
+]
