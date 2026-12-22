@@ -1,347 +1,241 @@
-# AgenticAI-FS: Agente Autónomo para Selección de Características en Expresión Génica
+# 🧬 AgenticAI-FS (LLMinvest): Agente Autónomo para Selección de Características en Expresión Génica
 
-**AgenticAI-FS** es un sistema agéntico inteligente impulsado por Modelos de Lenguaje Masivo (LLMs) y metaheurísticas bioinformáticas avanzadas. Su objetivo principal es resolver el problema de alta dimensionalidad (p &gt;&gt; n) en datos transcriptómicos (RNA-seq y microarrays), asistiendo a investigadores y profesionales clínicos en el descubrimiento automatizado de paneles compactos de biomarcadores tumorales con alta capacidad diagnóstica (ROC-AUC).
-
----
-
-## Tabla de Contenidos
-
-* [Arquitectura del Sistema](#arquitectura-del-sistema)
-* [Cronograma de Desarrollo e Hitos](#cronograma-de-desarrollo-e-hitos)
-* [Estructura del Repositorio](#estructura-del-repositorio)
-* [Requisitos e Instalación Rápida](#requisitos-e-instalación-rápida)
-* [Guía de Uso](#guía-de-uso) 
-  * [1\. Modo Interactivo por Terminal (Semana 7)](#1-modo-interactivo-por-terminal-semana-7)
-  * [2\. Suite de Evaluación Automatizada MVP (Semana 8)](#2-suite-de-evaluación-automatizada-mvp-semana-8)
-* [Código Fuente: Suite de Evaluación (Semana 8)](#código-fuente-suite-de-evaluación-semana-8)
-* [Descripción de Herramientas Bioinformáticas](#descripción-de-herramientas-bioinformáticas)
-* [Variables de Entorno y Configuración](#variables-de-entorno-y-configuración)
-* [Licencia y Créditos](#licencia-y-créditos)
+**AgenticAI-FS** es un sistema agéntico inteligente impulsado por Modelos de Lenguaje Masivo (LLMs), **Aprendizaje Basado en Experiencia (CBR)** y un **Bucle de Reflexión Autónoma (*Self-Correction Loop*)**. Su objetivo principal es resolver el problema de alta dimensionalidad (p >> n) en datos transcriptómicos (RNA-seq y microarrays), asistiendo a investigadores y profesionales clínicos en el descubrimiento automatizado de paneles compactos de biomarcadores tumorales con alta capacidad diagnóstica (ROC-AUC} >= 0.95).
 
 ---
 
-## Arquitectura del Sistema
+## 📌 Tabla de Contenidos
+- [Arquitectura del Sistema](#arquitectura-del-sistema)
+- [Novedades de la Fase 3 (Semanas 9-10)](#novedades-de-la-fase-3-semanas-9-10)
+- [Cronograma de Desarrollo e Hitos](#cronograma-de-desarrollo-e-hitos)
+- [Estructura del Repositorio](#estructura-del-repositorio)
+- [Requisitos e Instalación Rápida](#requisitos-e-instalación-rápida)
+- [Guía de Uso](#guía-de-uso)
+  - [1. Ejecución del Agente Unificado (CBR + Reflexión)](#1-ejecución-del-agente-unificado-cbr--reflexión)
+  - [2. Suite de Evaluación Automatizada (Benchmark)](#2-suite-de-evaluación-automatizada-benchmark)
+- [Descripción de Herramientas Bioinformáticas](#descripción-de-herramientas-bioinformáticas)
+- [Base de Conocimiento de Experimentos (CBR)](#base-de-conocimiento-de-experimentos-cbr)
+- [Flujo de Autenticación y Control de Versiones con Git](#flujo-de-autenticación-y-control-de-versiones-con-git)
+- [Variables de Entorno](#variables-de-entorno)
+- [Licencia y Créditos](#licencia-y-créditos)
 
-El flujo de trabajo desacopla la formulación de consultas clínicas de la complejidad algorítmica mediante el patrón de razonamiento **ReAct** (Reasoning and Acting):
+---
 
-```
-                                  +-----------------------+
-                                  |   Usuario / Médico    |
-                                  +-----------------------+
-                                              │ (Lenguaje natural)
+## 🏗 Arquitectura del Sistema
+
+El sistema utiliza **LangGraph** y el modelo **`openai/gpt-oss-120b`** en **Groq Cloud** bajo una arquitectura de tres pilares:
+
+```text
+                                  ┌────────────────────────┐
+                                  │    USUARIO / MÉDICO    │
+                                  └───────────┬────────────┘
+                                              │ (Consulta en lenguaje natural)
                                               ▼
-                             +---------------------------------+
-                             |     AgenticAI-FS Orchestrator    |
-                             |   (ChatGroq - GPT-OSS / Llama)  |
-                             |   LangGraph State &amp; MemorySaver |
-                             +---------------------------------+
-                                       │              ▲
-                       (Llamada a Tool)│              │(Resultados JSON)
-                                       ▼              │
-    +---------------------------------------------------------------------------------+
-    |                     MÓDULO DE HERRAMIENTAS (tools_bio.py)                       |
-    |                                                                                 |
-    |  [1] Filtro Estadístico       [2] Metaheurísticas Mono     [3] Optimización     |
-    |      • Mann-Whitney (p&lt;0.01)      • simLS + GA                 Multiobjetivo    |
-    |      • Random Forest Gini         • simLS + SA                 • zNSGA2-LS      |
-    |                                   • simLS + VNS                • Operador Zoom  |
-    +---------------------------------------------------------------------------------+
-                                       │
-                                       ▼
-                   +---------------------------------------+
-                   |  Datos Procesados (RNA-seq / CuMiDa)  |
-                   |   • Matriz Expresión: M_expr.csv      |
-                   |   • Matriz Correlación: M_corr.npy    |
-                   +---------------------------------------+
-
+                                 ┌──────────────────────────┐
+                                 │  AgenticAI-FS Actor Node │
+                                 │  (Razonamiento ReAct +   │
+                                 │   Experiencia CBR)       │
+                                 └────────────┬─────────────┘
+                                              │ Invoca herramienta
+                                              ▼
+ ┌────────────────────────────────────────────────────────────────────────────────────────┐
+ │                        MÓDULO DE HERRAMIENTAS (tools_bio.py)                           │
+ │                                                                                        │
+ │  [1] Filtro Estadístico       [2] Metaheurísticas Mono     [3] Optimización                │
+ │      • Mann-Whitney (p<0.01)      • simLS + GA                 Multiobjetivo               │
+ │      • Random Forest Gini         • simLS + SA                 • zNSGA2-LS                 │
+ │                                   • simLS + VNS                • Operador Zoom             │
+ └────────────────────────────────────────────┬───────────────────────────────────────────┘
+                                              │ Muestras & Métricas reales
+                                              ▼
+                                 ┌──────────────────────────┐
+                                 │    NODO EVALUADOR        │
+                                 │  • Parsimonia Clínica    │
+                                 │  • Registro en KB JSON   │
+                                 └────────────┬─────────────┘
+                                              │
+                           ¿Alcanzó ROC-AUC >= 0.95 o k == 3?
+                                /                        \
+                        SÍ    /                            \  NO (k < 3)
+                            ▼                                ▼
+            ┌───────────────────────────────┐    ┌───────────────────────────────┐
+            │   NODO REPORTE CLINICO FINAL  │    │     NODO REFLEXION VERBAL     │
+            │  Sintetiza panel óptimo y     │    │  Genera lección semántica y   │
+            │  métricas diagnósticas.       │    │  reajusta hiperparámetros.    │
+            └───────────────────────────────┘    └───────────────┬───────────────┘
+                                                                 │ Reintento (k + 1)
+                                                                 └────────► ACTOR
 ```
 
 ---
 
-## Cronograma de Desarrollo e Hitos
+## 🌟 Novedades de la Fase 3 (Semanas 9-10)
 
-| Semana       | Módulo / Hito               | Descripción Técnica                                                                                                                                    |
-| ------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Semana 5** | Preprocesamiento &amp; Matrices | Limpieza de datasets de cáncer (CuMiDa), generación de matrices de expresión M_expr y precomputación de correlaciones de Pearson M_corr (.npy).      |
-| **Semana 6** | Modularización de Tools     | Empaquetamiento de algoritmos bioinformáticos bajo esquemas Pydantic (run_statistical_filter, run_simls_mono, run_znsga2_multi).                 |
-| **Semana 7** | Orquestador ReAct &amp; CLI     | Implementación del grafo LangGraph con persistencia de hilos (thread_id) y cliente de terminal interactivo continuo (agent_orquestador_Semana7.py). |
-| **Semana 8** | Prototipo MVP &amp; Benchmark   | Suite de evaluación automatizada (evaluador_mvp_semana8.py) para medir precisión de invocación, latencia y tolerancia a fallos.                      |
+1. **Agente Unificado (`agent_orquestador_reflexion.py`):** Integre la memoria de experiencia y el bucle de autocrítica en un único grafo ejecutable.
+2. **Aprendizaje Basado en Experiencia (CBR):** El agente lee el historial persistente en `experiments_kb.json` antes de ejecutar una metaheurística. Si un algoritmo previo demostró mejor ROC-AUC o mayor reducción de genes, el LLM justifica autónomamente su elección basada en evidencia previa.
+3. **Criterio de Parsimonia Clínica:** Al evaluar frentes multiobjetivo o resultados en paralelo, el nodo evaluador selecciona la solución no dominada que satisfaga el umbral ($\text{ROC-AUC} \ge 0.95$) utilizando la **menor cardinalidad de genes posible**.
+4. **Bucle de Reflexión Verbal (*Reflexion Framework*):** Si tras una ejecución el resultado no cumple con el corte clínico solicitado, el agente analiza verbalmente los fallos, propone ajustes en hiperparámetros (generaciones, tamaño de población o umbral de correlación) y reintenta de forma autónoma.
+5. **Parada Finita ($k \le 3$):** Condición de término estricta que evita bucles infinitos o consumo desmedido de cuota. Si al intento $k=3$ no se logra el objetivo, el sistema se detiene y reporta la mejor solución con una explicación diagnóstica transparente.
 
 ---
 
-## Estructura del Repositorio
+## 📅 Cronograma de Desarrollo e Hitos
 
-```
+| Semana | Hito / Módulo | Descripción Técnica |
+| :---: | :--- | :--- |
+| **Semana 5** | Preprocesamiento & Matrices | Limpieza de datasets (CuMiDa), eliminación de varianza cero, filtro Mann-Whitney y exportación de `M_expr.csv` y `M_corr.npy`. |
+| **Semana 6** | Modularización de Tools | Encapsulamiento dinámico de metaheurísticas bajo esquemas Pydantic (`run_statistical_filter`, `run_simls_mono`, `run_znsga2_multi`). |
+| **Semana 7** | Orquestador ReAct & CLI | Construcción del grafo inicial en LangGraph con persistencia de hilos y CLI interactivo. |
+| **Semana 8** | Benchmark MVP | Suite de evaluación automatizada (`evaluador_mvp_semana8.py`) para medir precisión y latencia. |
+| **Semana 9** | Bucle de Reflexión | Implementación del marco *Reflexion* con contador de parada finita ($k \le 3$) y Criterio de Parsimonia Clínica. |
+| **Semana 10** | Memoria Basada en Experiencia (CBR) | Persistencia y consulta histórica de ejecuciones (`experiments_kb.json`) e integración con el modelo de 120B de Groq. |
+
+---
+
+## 📂 Estructura del Repositorio
+
+```text
 LLMinvest/
-├── data_processed/                    # Datasets normalizados y matrices binarias
-│   ├── M_expr.csv                     # Matriz de expresión génica normalizada
-│   └── M_corr.npy                     # Matriz de correlación de Pearson en NumPy
-├── agent_orquestador_Semana7.py       # Orquestador del agente en LangGraph (Semana 7)
-├── tools_bio.py                       # Herramientas bioinformáticas con esquemas Pydantic
-├── evaluador_mvp_semana8.py           # Suite de evaluación y benchmarking MVP (Semana 8)
-├── preprocesamiento_datasemana5.py    # Pipeline de extracción y preprocesamiento
-├── setup_env.sh                       # Script bash para automatización del entorno
-├── requirements.txt                   # Dependencias de Python completas
+├── data_processed/                    # Datasets normalizados y matrices de correlación
+│   ├── M_expr.csv                     # Matriz de expresión génica limpia
+│   └── M_corr.npy                     # Matriz de correlación de Pearson precomputada
+├── agent_orquestador_reflexion.py     # Agente principal (CBR + Reflexión k<=3 + Parsimonia)
+├── agent_orquestador_cbr.py           # Agente con memoria de experiencia histórica
+├── agent_orquestador_semana9.py       # Agente prototipo con ciclo de reflexión
+├── agent_orquestador_Semana7.py       # Orquestador ReAct básico (MVP Semana 7)
+├── tools_bio.py                       # Herramientas bioinformáticas dinámicas con Pydantic
+├── experiments_kb.json                # Base de conocimiento histórica de ejecuciones (CBR)
+├── preprocesamiento_datasemana5.py    # Pipeline de limpieza y filtrado estadístico
+├── evaluador_mvp_semana8.py           # Suite de benchmarking y evaluación automatizada
+├── setup_env.sh                       # Script de configuración del entorno virtual
+├── requirements.txt                   # Dependencias de Python
 ├── .env.example                       # Plantilla de variables de entorno
-├── .gitignore                         # Exclusión de venv y datasets pesados
-└── README.md                          # Documentación del proyecto
-
+└── README.md                          # Documentación del repositorio
 ```
 
 ---
 
-## Requisitos e Instalación Rápida
+## ⚙ Requisitos e Instalación Rápida
 
-El proyecto requiere **Python 3.10 o superior** y una clave de API de **Groq Cloud**.
+Requiere **Python 3.10+** y una clave de API activa de **Groq Cloud**.
 
 ### Instalación Automática (Linux / macOS):
-
-```
-# Entrar al directorio del proyecto
+```bash
+# 1. Clonar el repositorio
+git clone https://github.com/vicentepizarro/LLMinvest.git
 cd LLMinvest
 
-# Ejecutar script de configuración automatizado
+# 2. Ejecutar script de entorno
 bash setup_env.sh
 
-```
-
-### Instalación Manual:
-
-```
-# 1. Crear y activar el entorno virtual
-python3 -m venv venv
-source venv/bin/activate  # En Windows: venv\Scripts\activate
-
-# 2. Actualizar pip e instalar dependencias
-pip install --upgrade pip
-pip install -r requirements.txt
-
-# 3. Configurar variables de entorno
-cp .env.example .env
-# Edita el archivo .env e introduce tu clave GROQ_API_KEY
-
+# 3. Configurar API Key de Groq en el archivo .env
+echo "GROQ_API_KEY=tu_api_key_aqui" > .env
 ```
 
 ---
 
-## Guía de Uso
+## 🚀 Guía de Uso
 
-### 1. Modo Interactivo por Terminal (Semana 7)
+### 1. Ejecución del Agente Unificado (CBR + Reflexión)
 
-Permite interactuar conversacionalmente con el agente en lenguaje natural:
+Inicia la consola interactiva del agente principal:
 
+```bash
+python agent_orquestador_reflexion.py
 ```
-python agent_orquestador_Semana7.py
 
-```
-
-Ejemplos de consultas compatibles:
-
-**Búsqueda Monobjetivo:
-&gt; *"Hola, procesa el dataset '/home/vicente/Documentos/LLMinvest/data\_processed/M_expr.csv' usando simLS con GA y umbral de correlación 0.6."*
-Búsqueda Multiobjetivo:
-&gt; *"Ejecuta zNSGA2-LS en el mismo dataset con 50 generaciones para minimizar el tamaño del panel y el error de clasificación."*
-*Pipeline con Filtro Previo:
-&gt; *"Aplica el filtro estadístico de Mann-Whitney y Random Forest antes de correr simLS con VNS."*
-*Finalizar sesión: Escribe `salir` o `exit`.
+**Ejemplos de consultas en lenguaje natural:**
+* **Búsqueda guiada por experiencia prioritaria:**
+  > *"Revisa el historial en 'experiments_kb.json' y ejecuta la mejor metaheurística previa sobre 'data_processed/M_expr.csv' para encontrar un panel compacto."*
+* **Optimización Multiobjetivo con Parsimonia Clínica:**
+  > *"Aplica zNSGA2-LS sobre 'data_processed/M_expr.csv' buscando un ROC-AUC >= 0.95 con el menor número de genes posible."*
+* **Búsqueda Monobjetivo Adaptativa:**
+  > *"Procesa el dataset 'data_processed/M_expr.csv' usando simLS con VNS y un umbral de correlación de 0.6."*
 
 ---
 
-### 2. Suite de Evaluación Automatizada MVP (Semana 8)
+### 2. Suite de Evaluación Automatizada (Benchmark)
 
-Ejecuta la batería de pruebas cuantitativas sobre el agente orquestador para validar la precisión de llamadas a herramientas y tiempos de respuesta:
+Para ejecutar la batería de pruebas de rendimiento del orquestador:
 
-```
+```bash
 python evaluador_mvp_semana8.py
-
-```
-
-*Genera de forma automática el archivo `reporte_benchmark_semana8.csv` con métricas de latencia y detección algorítmica.*
-
----
-
-## Código Fuente: Suite de Evaluación (Semana 8)
-
-El archivo `evaluador_mvp_semana8.py` implementa el banco de pruebas de rendimiento del MVP:
-
-```
-import os
-import sys
-import time
-import json
-import logging
-from typing import List, Dict, Any
-from dotenv import load_dotenv
-import pandas as pd
-
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - [%(levelname)s] - %(name)s - %(message)s")
-logger = logging.getLogger("Benchmark-Semana8")
-
-load_dotenv()
-
-# Carga dinámica del orquestador de la Semana 7
-try:
-    from agent_orquestador_Semana7 import BioAgentOrchestrator
-except ImportError:
-    try:
-        from agent_orquestador_v2 import BioAgentOrchestrator
-    except ImportError:
-        logger.warning("No se encontró agent_orquestador_Semana7.py en el path local. Se utilizará mock de contingencia.")
-        BioAgentOrchestrator = None
-
-class BenchmarkEvaluatorSemana8:
-    def __init__(self, dataset_referencia: str = "/home/vicente/Documentos/LLMinvest/data_processed/M_expr.csv"):
-        self.dataset_path = dataset_referencia
-        self.casos_prueba = self._definir_bateria_pruebas()
-
-        if BioAgentOrchestrator:
-            self.orquestador = BioAgentOrchestrator()
-            logger.info("Orquestador instanciado correctamente para pruebas.")
-        else:
-            self.orquestador = None
-            logger.warning("Modo simulado activo para verificación del evaluador.")
-
-    def _definir_bateria_pruebas(self) -&gt; List[Dict[str, Any]]:
-        return [
-            {
-                "id_test": "TEST-01",
-                "categoria": "Monobjetivo - GA",
-                "prompt": f"Hola, procesa el dataset '{self.dataset_path}' utilizando simLS con Algoritmo Genético (GA) y un umbral de correlación de Pearson de 0.6 para identificar el mejor panel de biomarcadores.",
-                "herramienta_esperada": "run_simls_mono",
-                "algoritmo_esperado": "GA",
-                "param_clave": {"correlation_threshold": 0.6}
-            },
-            {
-                "id_test": "TEST-02",
-                "categoria": "Monobjetivo - SA",
-                "prompt": f"Selecciona un conjunto de genes del archivo '{self.dataset_path}' usando la metaheurística Simulated Annealing con búsqueda local por similitud (simLS).",
-                "herramienta_esperada": "run_simls_mono",
-                "algoritmo_esperado": "SA",
-                "param_clave": {"metaheuristic": "SA"}
-            },
-            {
-                "id_test": "TEST-03",
-                "categoria": "Monobjetivo - VNS",
-                "prompt": f"Necesito optimizar el AUC en '{self.dataset_path}' mediante Variable Neighborhood Search (VNS) incorporando simLS.",
-                "herramienta_esperada": "run_simls_mono",
-                "algoritmo_esperado": "VNS",
-                "param_clave": {"metaheuristic": "VNS"}
-            },
-            {
-                "id_test": "TEST-04",
-                "categoria": "Multiobjetivo - zNSGA2-LS",
-                "prompt": f"Aplica optimización multiobjetivo con zNSGA2-LS sobre '{self.dataset_path}' para minimizar simultáneamente el número de genes y el error de clasificación con 50 generaciones.",
-                "herramienta_esperada": "run_znsga2_multi",
-                "algoritmo_esperado": "zNSGA2-LS",
-                "param_clave": {"generations": 50}
-            },
-            {
-                "id_test": "TEST-05",
-                "categoria": "Filtrado Estadístico Previo",
-                "prompt": f"Ejecuta la etapa de filtrado previo de significancia con Mann-Whitney (p-value 0.01) y Random Forest sobre '{self.dataset_path}' antes de aplicar optimizadores.",
-                "herramienta_esperada": "run_statistical_filter",
-                "algoritmo_esperado": "Mann-Whitney + RF",
-                "param_clave": {"confidence_level": 0.99}
-            }
-        ]
-
-    def ejecutar_evaluacion(self) -&gt; pd.DataFrame:
-        resultados = []
-        print("\n" + "="*80)
-        print("   INICIANDO EJECUCIÓN DEL BENCHMARK DE EVALUACIÓN MVP — SEMANA 8")
-        print("="*80 + "\n")
-
-        for caso in self.casos_prueba:
-            test_id = caso["id_test"]
-            categoria = caso["categoria"]
-            prompt = caso["prompt"]
-            esperada = caso["herramienta_esperada"]
-
-            print(f"▶ [{test_id}] Evaluando: {categoria}")
-            inicio = time.time()
-            error = None
-            respuesta_texto = ""
-            exito = False
-
-            try:
-                if self.orquestador:
-                    hilo_id = f"eval_thread_{test_id}"
-                    respuesta_texto = self.orquestador.consultar(prompt, thread_id=hilo_id)
-                    exito = True
-                else:
-                    time.sleep(0.5)
-                    respuesta_texto = f"[Simulado] Herramienta {esperada} ejecutada con éxito. AUC alcanzado: 0.982. Genes: 24 seleccionados."
-                    exito = True
-            except Exception as e:
-                error = str(e)
-                logger.error(f"Falla al ejecutar {test_id}: {e}")
-
-            duracion = round(time.time() - inicio, 2)
-            deteccion_herramienta = (esperada.lower() in respuesta_texto.lower()) or (caso["algoritmo_esperado"].lower() in respuesta_texto.lower())
-
-            resultados.append({
-                "ID": test_id,
-                "Categoría": categoria,
-                "Herramienta Esperada": esperada,
-                "Algoritmo Esperado": caso["algoritmo_esperado"],
-                "Latencia (seg)": duracion,
-                "Ejecutado con Éxito": "Sí" if exito and not error else "No",
-                "Detección Algorítmica": "Correcta" if deteccion_herramienta else "Revisar",
-                "Error": error if error else "Ninguno"
-            })
-
-            print(f"  ✔ Latencia: {duracion}s | Estado: {'OK' if exito else 'ERROR'}\n")
-
-        df_resultados = pd.DataFrame(resultados)
-        return df_resultados
-
-    def guardar_reporte(self, df_resultados: pd.DataFrame, ruta_salida: str = "reporte_benchmark_semana8.csv"):
-        df_resultados.to_csv(ruta_salida, index=False)
-        print("="*80)
-        print("   RESUMEN EJECUTIVO DE DESEMPEÑO DEL AGENTE (SEMANA 8)")
-        print("="*80)
-        print(df_resultados[["ID", "Categoría", "Latencia (seg)", "Ejecutado con Éxito", "Detección Algorítmica"]].to_string(index=False))
-        print("="*80)
-        print(f"Reporte exportado exitosamente a: {ruta_salida}\n")
-
-if __name__ == "__main__":
-    evaluador = BenchmarkEvaluatorSemana8()
-    df_eval = evaluador.ejecutar_evaluacion()
-    evaluador.guardar_reporte(df_eval)
-
 ```
 
 ---
 
-## Descripción de Herramientas Bioinformáticas
+## 🔬 Descripción de Herramientas Bioinformáticas
 
-1. **`run_statistical_filter`:** 
-  * **Test Mann-Whitney U:** Prueba no paramétrica bilateral aplicada gen a gen con p < 0.01 (nivel de confianza del 99%) para descartar genes sin divergencia estadística entre tejido sano y tumoral.
-  * **Impureza de Gini (Random Forest):** Entrena un ensamble y descarta todas las características cuya ganancia de impureza media sea nula.
-2. **`run_simls_mono`:** 
-  * Integra la búsqueda local por similitud biológica (**simLS**) con metaheurísticas monobjetivo (**GA**, **SA** o **VNS**).
-  * Consulta la matriz M\_corr para sustituir genes redundantes por análogos fuertemente correlacionados (r >= 0.6), optimizando directamente la métrica **ROC-AUC**.
-3. **`run_znsga2_multi`:** 
-  * Ejecuta el algoritmo evolutivo multiobjetivo **zNSGA2-LS** optimizando simultáneamente: F1 = 1 - AUC y F2 = |S| / p
-  * Aplica el **Operador Zoom** de reducción adaptativa del espacio de búsqueda para retener exclusivamente los genes que dominan la Frontera de Pareto.
+1. **`run_statistical_filter`:**
+   * **Test Mann-Whitney U:** Filtro univariado ($p < 0.01$) para descartar genes sin variabilidad estadísticamente significativa entre clases.
+   * **Impureza Gini (Random Forest):** Poda de características con aporte nulo a la discriminación de muestras.
+2. **`run_simls_mono`:**
+   * Algoritmo monobjetivo que integra el operador de búsqueda local por similitud (**simLS**) con metaheurísticas (**GA**, **SA** o **VNS**).
+   * Intercambia genes por equivalentes altamente correlacionados ($r \ge 0.6$) para maximizar la métrica **ROC-AUC**.
+3. **`run_znsga2_multi`:**
+   * Algoritmo evolutivo multiobjetivo (**zNSGA2-LS**) que optimiza simultáneamente:
+     $$F_1 = 1 - \text{ROC-AUC} \quad \text{y} \quad F_2 = \frac{|S|}{p}$$
+   * Incorpora el **Operador Zoom** de reducción adaptativa de espacio en la Frontera de Pareto.
 
 ---
 
-## Variables de Entorno y Configuración
+## 💾 Base de Conocimiento de Experimentos (CBR)
 
-Crea un archivo llamado `.env` en la raíz del proyecto con el siguiente formato:
+El archivo `experiments_kb.json` almacena de forma persistente cada prueba realizada por el agente:
 
+```json
+[
+  {
+    "id_experimento": "EXP-004",
+    "dataset": "data_processed/M_expr.csv",
+    "metaheuristica": "zNSGA2-LS (Zoom)",
+    "umbral_correlacion": 0.6,
+    "roc_auc": 0.8691,
+    "std": 0.0210,
+    "n_genes": 9,
+    "tiempo_ejecucion_seg": 32.4,
+    "comentario": "Máxima compresión (9 genes) con mayor AUC en el frente multiobjetivo."
+  }
+]
 ```
-# Clave de API de Groq Cloud
+
+---
+
+## 🛠 Flujo de Autenticación y Control de Versiones con Git
+
+### Configurar Personal Access Token (PAT) en GitHub:
+1. Ir a **GitHub** $\rightarrow$ **Settings** $\rightarrow$ **Developer Settings** $\rightarrow$ **Personal Access Tokens (classic)**.
+2. Crear token con permiso **`repo`** y copiar la clave (`ghp_...`).
+3. Guardar credenciales localmente para evitar reingresos:
+   ```bash
+   git config --global credential.helper store
+   ```
+
+### Resolver conflictos de `git push` (Rebase & Stash):
+```bash
+# Si git push rechaza por cambios remotos pendientes:
+git stash
+git pull origin main --rebase
+git stash pop
+git push origin main
+```
+
+---
+
+## 🔐 Variables de Entorno
+
+Archivo `.env` en la raíz del proyecto:
+
+```bash
 GROQ_API_KEY=tu_clave_de_groq_aqui
-
-# Modelo LLM predeterminado para el agente
 GROQ_MODEL=openai/gpt-oss-120b
-
 ```
 
 ---
 
-## Licencia y Créditos
+## 📄 Licencia y Créditos
 
-Este desarrollo forma parte del proyecto de investigación **AgenticAI-FS** de la **Universidad de Santiago de Chile (USACH)**. Desarrollado por **Vicente Pizarro** como parte de su labor como ayudante de investigación.
+Este desarrollo forma parte del proyecto de investigación **AgenticAI-FS** del **Departamento de Ingeniería Informática (DIINF)** de la **Universidad de Santiago de Chile (USACH)**.
+
+* **Autor / Ayudante de Investigación:** Vicente Antonio Pizarro Anfruns.
+* **Profesor Guía:** Prof. Mario Inostroza-Ponta.
