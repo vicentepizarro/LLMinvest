@@ -211,15 +211,6 @@ El archivo `experiments_kb.json` almacena de forma persistente cada prueba reali
    git config --global credential.helper store
    ```
 
-### Resolver conflictos de `git push` (Rebase & Stash):
-```bash
-# Si git push rechaza por cambios remotos pendientes:
-git stash
-git pull origin main --rebase
-git stash pop
-git push origin main
-```
-
 ---
 
 ## 🔐 Variables de Entorno
