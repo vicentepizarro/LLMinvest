@@ -198,19 +198,6 @@ El archivo `experiments_kb.json` almacena de forma persistente cada prueba reali
   }
 ]
 ```
-
----
-
-## 🛠 Flujo de Autenticación y Control de Versiones con Git
-
-### Configurar Personal Access Token (PAT) en GitHub:
-1. Ir a **GitHub** $\rightarrow$ **Settings** $\rightarrow$ **Developer Settings** $\rightarrow$ **Personal Access Tokens (classic)**.
-2. Crear token con permiso **`repo`** y copiar la clave (`ghp_...`).
-3. Guardar credenciales localmente para evitar reingresos:
-   ```bash
-   git config --global credential.helper store
-   ```
-
 ---
 
 ## 🔐 Variables de Entorno
